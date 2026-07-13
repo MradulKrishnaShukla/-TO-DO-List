@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My To-do List</title>
+  <style>
+    body {
+      font-family: -apple-system, 'Segoe UI', sans-serif;
+      background: #111111;
+      color: #FFFFFF;
+      display: flex;
+      justify-content: center;
+      padding-top: 60px;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .app { width: 320px; }
+    h1 { font-size: 20px; font-weight: 600; margin: 0 0 16px; }
+
+    .input-row { display: flex; gap: 8px; }
+    #task-input {
+      flex: 1;
+      padding: 12px;
+      border: 1px solid #333333;
+      border-radius: 10px;
+      background: #1C1C1C;
+      color: #FFFFFF;
+      font-size: 15px;
+      outline: none;
+    }
+    #add-btn {
+      padding: 12px 18px;
+      border: none;
+      border-radius: 10px;
+      background: #FFFFFF;
+      color: #000000;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .task {
+      background: #1C1C1C;
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+      font-size: 15px;
+      cursor: pointer;
+      transition: opacity 0.4s, transform 0.4s;
+    }
+    .task.removing {
+      text-decoration: line-through;
+      color: #555555;
+      opacity: 0;
+      transform: translateX(30px);
+    }
+
+    #clear-btn {
+      display: none;
+      width: 100%;
+      margin-top: 16px;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      background: #2A1414;
+      color: #FF6B6B;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app">
+    <h1>My To-do List</h1>
+
+    <div class="input-row">
+      <input type="text" id="task-input" placeholder="Type a task..." onkeydown="handleKey(event)">
+      <button id="add-btn" onclick="addTask()">Add</button>
+    </div>
+
+    <div id="task-area"></div>
+
+    <button id="clear-btn" onclick="clearAll()">Clear all</button>
+  </div>
+
+<script>
+
+// The paper. Starts empty, but we fill it from the notebook down below
+// the moment the app opens.
+let tasks = [];
+
+// ── THE NOTEBOOK ──────────────────────────────────────────────────
+// SAVE: copy the whole paper into the browser's notebook.
+// The notebook only holds text, so JSON.stringify packs our boxes
+// into a text version first.
+function saveTasks() {
+  localStorage.setItem('myTasks', JSON.stringify(tasks));
+}
+
+// LOAD: read the notebook and copy it back onto the paper.
+// JSON.parse unpacks the text back into real boxes.
+// If the notebook is empty (first ever visit), we leave the paper blank.
+function loadTasks() {
+  const saved = localStorage.getItem('myTasks');
+  if (saved) {
+    tasks = JSON.parse(saved);
+  }
+}
+
+// ── ACTIONS ───────────────────────────────────────────────────────
+function handleKey(e) {
+  if (e.key === 'Enter') {
+    addTask();
+  }
+}
+
+function addTask() {
+  const input = document.getElementById('task-input');
+  const text = input.value.trim();
+  if (text === '') return;
+
+  tasks.push({ text: text, done: false });
+
+  saveTasks();     // NEW: paper changed, so update the notebook too
+  input.value = '';
+  renderTasks();
+}
+
+function removeTask(i, element) {
+  element.classList.add('removing');
+  setTimeout(function() {
+    tasks.splice(i, 1);
+    saveTasks();   // NEW: paper changed, update the notebook
+    renderTasks();
+  }, 400);
+}
+
+function clearAll() {
+  tasks = [];
+  saveTasks();     // NEW: paper is now blank, so blank the notebook too
+  renderTasks();
+}
+
+function renderTasks() {
+  const area = document.getElementById('task-area');
+  area.innerHTML = '';
+
+  for (let i = 0; i < tasks.length; i++) {
+    const task = tasks[i];
+
+    const box = document.createElement('div');
+    box.className = 'task';
+    box.textContent = task.text;
+    box.onclick = function() { removeTask(i, box); };
+
+    area.appendChild(box);
+  }
+
+  const clearBtn = document.getElementById('clear-btn');
+  clearBtn.style.display = tasks.length > 0 ? 'block' : 'none';
+}
+
+// ── STARTUP ───────────────────────────────────────────────────────
+// This runs once, the instant the app opens.
+// First read the notebook onto the paper, THEN take the photograph.
+// This is why your list is already there when you come back.
+loadTasks();
+renderTasks();
+
+</script>
+</body>
+</html>
